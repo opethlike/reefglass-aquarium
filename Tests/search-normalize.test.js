@@ -8,6 +8,8 @@ test('collection queries match species despite spaces, punctuation and accents',
     ['  blue  tang ',species['blue-tang']],
     ['blue - green',species['chromis']],
     ['blúe táng',species['blue-tang']],
+    ['blue—green',species['chromis']],
+    ['blue‑green',species['chromis']],
     ['Haddons  Carpet',invertebrates['haddons-carpet']]
   ]){
     assert.ok(animal,query);
@@ -15,4 +17,6 @@ test('collection queries match species despite spaces, punctuation and accents',
   }
   assert.equal(normalize('Angelfísh'),'angelfish');
   assert.equal(normalize('cafe\u0301'),'cafe');
+  assert.equal(normalize('blue—green'),'blue green');
+  assert.equal(normalize('blue‑green'),'blue green');
 });
