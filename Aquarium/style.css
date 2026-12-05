@@ -19,6 +19,9 @@ footer{bottom:0;align-items:flex-end;padding:30px clamp(24px,3.7vw,68px) 34px}.r
 #reef-mode:focus-visible{outline:2px solid #f8d29f;outline-offset:3px}
 #pages{display:flex;align-items:center;justify-content:space-between;margin-top:12px;font-size:12px}
 #pages button{padding:6px 12px;background:#355451;border-radius:6px}
+.tank-transfer{display:flex;gap:6px}
+.tank-transfer button{flex:1;padding:6px 10px;border:1px solid #6f90886b;border-radius:8px;background:#0d272d;color:var(--cream);font-size:12px}
+.tank-transfer button:hover{background:#254951e3}
 
 /* iPhone keeps the water edge-to-edge and places controls inside the safe area. */
 .phone,.phone button,.phone select{touch-action:manipulation}
@@ -31,7 +34,7 @@ footer{bottom:0;align-items:flex-end;padding:30px clamp(24px,3.7vw,68px) 34px}.r
 .phone .view-tools{gap:4px}
 .phone .wordmark{font-size:22px;gap:4px}
 .phone .wordmark i{width:22px;height:22px}
-.phone .square,.phone #reef-mode,.phone #picker,.phone .choices button,.phone #pages button{min-height:44px}
+.phone .square,.phone #reef-mode,.phone #picker,.phone .choices button,.phone #pages button,.phone .tank-transfer button{min-height:44px}
 .phone .square{min-width:44px;padding:11px}
 .phone #reef-mode{padding:0 6px}
 .phone #picker{flex-shrink:0;padding:0 14px}

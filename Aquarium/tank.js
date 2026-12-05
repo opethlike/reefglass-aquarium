@@ -130,6 +130,21 @@ const Reef = (() => {
     }
     return tank;
   }
+  function parseImport(text){
+    if(typeof text!=='string' || !text.trim())return {ok:false,error:'Tank file is empty.'};
+    let s;
+    try{s=JSON.parse(text);}catch{return {ok:false,error:'The selected file is not valid JSON.'};}
+    if(!s || typeof s!=='object' || Array.isArray(s))return {ok:false,error:'Tank file must contain a JSON object.'};
+    if(s.version!==2)return {ok:false,error:'Unsupported tank version (expected version 2).'};
+    if(!Number.isFinite(s.time) || s.time<0)return {ok:false,error:'Tank file has an invalid clock time.'};
+    if(!Array.isArray(s.fish))return {ok:false,error:'Tank file is missing a fish list.'};
+    const tank=restore(s);
+    const skipped=(s.fish.length-tank.fish.length)+
+      (Array.isArray(s.inverts)?s.inverts.length-tank.inverts.length:0)+
+      (Array.isArray(s.drift?.fish)?s.drift.fish.length-tank.drift.fish.length:0)+
+      (Array.isArray(s.drift?.inverts)?s.drift.inverts.length-tank.drift.inverts.length:0);
+    return {ok:true,tank,skipped};
+  }
   function add(s,type,stage='mature'){
     if(Object.hasOwn(invertebrates,type)){
       const free=sites.map((_,i)=>i).filter(i=>!s.inverts.some(f=>f.site===i));
@@ -624,6 +639,6 @@ const Reef = (() => {
       });
     };
   }
-  return {fresh,restore,add,remove,setDrift,tickDrift,predationWarnings,lengthCm,currentLength,growth,growthSeconds,stageAt,pose,clamp,limit,reefDepth,swimmingSchool,floorPose,invertLimit:sites.length};
+  return {fresh,restore,parseImport,add,remove,setDrift,tickDrift,predationWarnings,lengthCm,currentLength,growth,growthSeconds,stageAt,pose,clamp,limit,reefDepth,swimmingSchool,floorPose,invertLimit:sites.length};
 })();
 if(typeof module!=='undefined')module.exports={Reef,species,invertebrates};

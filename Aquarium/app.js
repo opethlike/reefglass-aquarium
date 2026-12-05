@@ -16,6 +16,7 @@ const post=(type,value)=>host?.postMessage({type,value});
 document.body.classList.toggle('native',!!host&&!phone);
 document.body.classList.toggle('phone',phone);
 $('desktop').hidden=!host||phone;$('full').hidden=phone;
+$('tank-transfer').hidden=!!host;
 $('privacy').hidden=!phone;
 $('privacy').onclick=()=>post('privacy',null);
 if(host&&!phone)post('catalog',Object.entries(animals).map(([type,s])=>({type,name:s.name,group:species[type]?'fish':'invertebrate'})));
@@ -198,6 +199,40 @@ function library(open){
   $('library').hidden=!open;$('picker').setAttribute('aria-expanded',String(open));wake();
   if(open){updateClock();refresh();$('close').focus({preventScroll:true});}
 }
+const maxImportBytes=512*1024;
+function exportTank(){
+  if(host)return;
+  const json=window.reefSnapshot();
+  const date=new Date().toISOString().slice(0,10);
+  const url=URL.createObjectURL(new Blob([json],{type:'application/json'}));
+  try{
+    const link=document.createElement('a');
+    link.href=url;link.download='reefglass-tank-'+date+'.json';
+    link.click();
+  }finally{
+    URL.revokeObjectURL(url);
+  }
+  notify('Reef exported.');
+}
+async function importTankFile(file){
+  if(!file || host)return;
+  if(file.size>maxImportBytes){notify('That file is too large to be a Reefglass save.',4000);return;}
+  let text;
+  try{text=await file.text();}catch{notify('The selected file could not be read.',4000);return;}
+  const result=Reef.parseImport(text);
+  if(!result.ok){notify(result.error,4000);return;}
+  for(const key of Object.keys(state))delete state[key];
+  Object.assign(state,result.tank);
+  clockSample=performance.now();
+  if(state.drift)library(false);
+  showSound();showMode();
+  scene?.draw();scene?.loadResidents().then(scene.draw).catch(()=>notify('A reef portrait could not be opened.'));
+  refresh();save();
+  notify(result.skipped?'Reef imported ('+result.skipped+' skipped).':'Reef imported.');
+}
+$('export-tank').onclick=exportTank;
+$('import-tank').onclick=()=>{$('import-file').value='';$('import-file').click();};
+$('import-file').onchange=e=>importTankFile(e.target?.files?.[0]??$('import-file').files?.[0]);
 function closeLibrary(){library(false);$('picker').focus();}
 $('picker').onclick=()=>library($('library').hidden);$('close').onclick=closeLibrary;
 function showMode(){
