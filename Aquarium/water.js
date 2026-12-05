@@ -64,4 +64,4 @@ function waterPlayer(){
     }
   };
 }
-if(typeof module!=='undefined')module.exports={makeWaterLoop};
+if(typeof module!=='undefined')module.exports={makeWaterLoop,waterPlayer};

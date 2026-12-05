@@ -103,3 +103,4 @@ function canvasCoral(image,field){
     ctx.drawImage(tile,ox+x*ww/image.width,oy+y*wh/image.height,width*ww/image.width,height*wh/image.height);
   };
 }
+if(typeof module!=='undefined')module.exports={coralCurrent,coralBounds,makeCoralField};
