@@ -1,4 +1,5 @@
 'use strict';
+
 const $=id=>document.getElementById(id);
 const icons={
   reef:'M12 22V8m0 8c-3 0-5-2-5-5V8m5 5c4 0 6-3 6-6V4M7 12c-3 0-4-2-4-5m9 4c-2 0-3-2-3-4V4m9 5c3 0 4-2 4-4m-10 3c2 0 3-2 3-4V2m-3 18c-3 0-6 0-8 2m8-2c3 0 6 0 8 2',
@@ -24,6 +25,55 @@ function traffic(hide){if(trafficHidden!==hide){trafficHidden=hide;post('immersi
 let data=window.savedTank;
 if(!host)try{data=JSON.parse(localStorage.getItem('reefglass-display-v2'));}catch{}
 const state=Reef.restore(data);
+let previewing = false
+const sharedHash = !host && location.hash.startsWith('#reef=') ? location.hash : ''
+if(sharedHash){
+  previewing=true
+  readSharedReef(sharedHash).then(shared =>{
+    if(!shared){
+      previewing=false
+      history.replaceState(null,'',location.pathname+location.search)
+      notify('That shared reel link could not be opened.',6000)
+      return
+    }
+
+    const {desktop,waterSound,...rest}= shared
+    Object.assign(state,rest)
+    $('shared-text').textContent='Viewing a shared reef('+state.fish.length+'fish.'+state.inverts.length+' inverts)'
+    $('shared-banner').hidden=false
+    scene?.draw()
+  })
+}
+async function readSharedReef(hash){
+  try{
+    return decodeReef(await unpackText(hash.slice('#reef='.length)))}
+  catch{
+      return null
+  }
+}
+$('shared-save').onclick=()=>{
+  previewing=false
+  history.replaceState(null,'',location.pathname+location.search)
+  $('shared-banner').hidden=true
+  save()
+  notify('Shared reef is saved to my Reef')
+}
+$('shared-back').onclick=()=>{
+  history.replaceState(null,'',location.pathname+location.search)
+  location.reload()
+}
+$('share-reef').hidden=!!host
+$('share-reef').onclick=async()=>{
+  updateClock()
+  const link = location.origin + location.pathname+"#reef="+await packText(encodeReef(state))
+  try{
+    await navigator.clipboard.writeText(link)
+    notify('Reef link is copied')
+  }
+  catch{
+    prompt('copy this link:',link)
+  }
+}
 let scene, quiet=false, desktop=false, idleTimer,toastTimer,desktopTimer;
 let saveFailed=false;
 // WebKit can suspend animation behind the desktop or lock screen. Sampling
@@ -36,6 +86,7 @@ function updateClock(){
 }
 window.reefSnapshot=()=>{updateClock();return JSON.stringify(state);};
 function save(){
+  if(previewing) return
   const json=window.reefSnapshot();
   if(host){post('save',json);return;}
   let failed=false;

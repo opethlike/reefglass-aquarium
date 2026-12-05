@@ -28,6 +28,7 @@
   </footer>
   <aside id="library" hidden aria-labelledby="library-title">
     <div class="library-heading"><div><h2 id="library-title">Reef collection</h2><p id="collection-total"></p></div><button id="close" class="square" aria-label="Close collection"><i data-icon="close"></i></button></div>
+    <button id="share-reef">Share my Reef</button>
     <div class="collection-tools">
       <div class="choices" role="group" aria-label="Animal group">
         <button id="show-fish" aria-pressed="true">Fish</button>
@@ -51,7 +52,12 @@
   <template id="animal-card"><article class="card"><button class="add"><span class="fish-art"><img loading="lazy" alt=""></span><span class="fish-name"></span><i class="latin"></i><span class="measure"></span><span class="rating"></span></button><div class="card-controls"><span class="count"></span><span class="changes"><button class="remove">−</button><button class="plus">+</button></span></div></article></template>
   <button id="reveal" class="glass square" hidden title="Show controls (H)" aria-label="Show controls"><i data-icon="eye"></i></button>
   <div id="toast" role="status" hidden></div>
+  <div id="shared-banner" hidden>
+    <span id="shared-text"></span>
+    <button id="shared-save">Save to my Reef</button>
+    <button id="shared-back">Back to my Reef</button>
+  </div>
   <div id="save-warning" role="status"></div>
 </main>
-<script src="catalog.js"></script><script src="diets.js"></script><script src="predation.js"></script><script src="swimming.js"></script><script src="tank.js"></script><script src="coral.js"></script><script src="profiles.js"></script><script src="fish.js"></script><script src="scene.js"></script><script src="water.js"></script><script src="search.js"></script><script src="app.js"></script>
+<script src="catalog.js"></script><script src="diets.js"></script><script src="predation.js"></script><script src="swimming.js"></script><script src="tank.js"></script><script src="share.js"></script><script src="coral.js"></script><script src="profiles.js"></script><script src="fish.js"></script><script src="scene.js"></script><script src="water.js"></script><script src="search.js"></script><script src="app.js"></script>
 </body></html>
