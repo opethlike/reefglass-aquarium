@@ -44,6 +44,11 @@
         </div>
       </div>
       <p id="growth-note" hidden></p>
+      <div id="tank-transfer" class="tank-transfer" role="group" aria-label="Tank backup">
+        <button id="export-tank" type="button">Export JSON</button>
+        <button id="import-tank" type="button">Import JSON</button>
+        <input id="import-file" type="file" accept=".json,application/json" hidden>
+      </div>
     </div>
     <div id="cards" class="cards"></div><p id="no-matches" role="status" aria-live="polite" aria-atomic="true" hidden></p>
     <nav id="pages" aria-label="Species pages" hidden><button id="previous-page">Previous</button><span id="page-count" role="status" aria-live="polite" aria-atomic="true"></span><button id="next-page">Next</button></nav>
