@@ -11,8 +11,8 @@ footer{bottom:0;align-items:flex-end;padding:30px clamp(24px,3.7vw,68px) 34px}.r
 
 .collection-tools{display:grid;gap:9px;margin:0 0 13px}.choices{display:flex;gap:3px;padding:3px;border:1px solid #819e973d;border-radius:9px;background:#0b2228}.choices button{flex:1;padding:6px 9px;border-radius:6px;color:#b6cbc5;font-size:12px}.choices button[aria-pressed=true]{background:#355451;color:#f7f2df;font-weight:650}#search-animals{width:100%;font:inherit;font-size:12px;color:#edf3e8;background:#0d272d;border:1px solid #6f90886b;border-radius:8px;padding:8px 10px}#search-animals::placeholder{color:#a4b9b1}.life-stage{display:flex;align-items:center;justify-content:space-between;color:#c4d3cb;font-size:11px}.life-stage .choices button{padding:4px 10px}.measure{display:block;color:#b5cbc4;font-size:10px;margin-top:3px}.fish-name{white-space:normal}.card{display:flex;flex-direction:column}.card .add{flex:1}.card-controls{min-height:31px}#no-matches{padding:12px 0;color:#c4d3cb;font-size:12px}
 
-#reef-rating{width:100%;color:var(--cream);background:#0d272d;border:1px solid #6f90886b;border-radius:8px;padding:6px;font:12px var(--sans)}
-#search-animals:focus-visible,#reef-rating:focus-visible{outline:2px solid #f8d29f;outline-offset:3px}
+#reef-rating,#sort-animals{width:100%;color:var(--cream);background:#0d272d;border:1px solid #6f90886b;border-radius:8px;padding:6px;font:12px var(--sans)}
+#search-animals:focus-visible,#reef-rating:focus-visible,#sort-animals:focus-visible{outline:2px solid #f8d29f;outline-offset:3px}
 .card .latin{display:block;width:auto;height:auto;font-size:10px;color:#c0d3cb;margin-top:2px}
 .card .rating{font-size:10px;color:#e8d2a7;margin-top:2px}
 #reef-mode{height:36px;border-radius:18px;padding:0 9px;color:var(--cream);font:550 12px var(--sans);cursor:pointer}
@@ -42,7 +42,7 @@ footer{bottom:0;align-items:flex-end;padding:30px clamp(24px,3.7vw,68px) 34px}.r
 .phone .changes{margin-left:auto;gap:0}
 .phone .changes button{width:44px;height:44px;border:5px solid transparent;background-clip:padding-box}
 .phone .count{flex:1;min-width:42px}
-.phone #search-animals,.phone #reef-rating{font-size:16px;min-height:44px}
+.phone #search-animals,.phone #reef-rating,.phone #sort-animals{font-size:16px;min-height:44px}
 .phone #reveal{right:max(10px,env(safe-area-inset-right));bottom:calc(6px + env(safe-area-inset-bottom))}
 .phone #toast{bottom:calc(66px + env(safe-area-inset-bottom));max-width:90%;width:max-content}
 @media(orientation:portrait){

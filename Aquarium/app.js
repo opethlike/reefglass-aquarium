@@ -78,21 +78,40 @@ const searchable=Object.fromEntries(Object.entries(animals).map(([id,a])=>[id,no
 const pageSize=32;
 let matches=[],page=0,lastFilter,lastView;
 function refresh(){
+  const query=normalizeAnimalSearch($('search-animals').value);
+  const sortValue=$('sort-animals').value
+  const filterKey=[group,query,$('reef-rating').value,sortValue].join('|');
+  const filterChanged=filterKey!==lastFilter;
+  if(filterChanged){
+    page=0
+    lastFilter=filterKey
+    matches=Object.keys(animals).filter(type=>{
+      const animal = animals[type]
+      return !!species[type]=== (group=== 'fish') && searchable[type].includes(query) &&
+        (!$('reef-rating').value || animal.rating=== $('reef-rating').value)
+    })
+    const sorters = {name: sortByName, smallest:sortSmallestFirst, largest: sortLargestFirst}
+    if(sorters[sortValue]){
+      const entries = matches.map(type =>({
+        type, name: animals[type].name, cm: animals[type].cm
+      }))
+      matches = sorters[sortValue](entries).map(entry=>entry.type)
+    }
+  }
+
   const reef=state.drift??state;
   $('population').textContent=state.drift && !reef.fish.length && !reef.inverts.length?'Awaiting the first visitor':
     reef.fish.length+' fish · '+reef.inverts.length+(reef.inverts.length===1?' invertebrate':' invertebrates');
   $('collection-total').textContent=$('population').textContent;
-  const query=normalizeAnimalSearch($('search-animals').value);
-  const filterKey=[group,query,$('reef-rating').value].join('|');
-  const filterChanged=filterKey!==lastFilter;
-  if(filterChanged){
-    page=0;lastFilter=filterKey;
-    matches=Object.keys(animals).filter(type=>{
-      const animal=animals[type];
-      return !!species[type]===(group==='fish') && searchable[type].includes(query) &&
-        (!$('reef-rating').value || animal.rating===$('reef-rating').value);
-    });
-  }
+  
+  // if(filterChanged){
+  //   page=0;lastFilter=filterKey;
+  //   matches=Object.keys(animals).filter(type=>{
+  //     const animal=animals[type];
+  //     return !!species[type]===(group==='fish') && searchable[type].includes(query) &&
+  //       (!$('reef-rating').value || animal.rating===$('reef-rating').value);
+  //   });
+  // }
   const viewKey=filterKey+'|'+page;
   if(viewKey!==lastView){
     lastView=viewKey;
