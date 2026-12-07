@@ -164,8 +164,9 @@ function refresh(){
       card.dataset.type=type;
       card.querySelector('.fish-name').textContent=animal.name;
       card.querySelector('.latin').textContent=animal.latin;
-      card.querySelector('.rating').textContent=animal.rating==='With Caution'?'Reef with caution':
-        animal.rating==='Yes'?'Reef compatible':'';
+      const rating=animal.rating==='With Caution'?'Reef with caution':
+        animal.rating==='Yes'?'Reef compatible':'Unrated';
+      card.querySelector('.rating').textContent=animal.source?rating+' · LiveAquaria':rating;
       fragment.append(card);
     }
     $('cards').replaceChildren(fragment);

@@ -12,6 +12,7 @@ const storageKey='reefglass-display-v2',fish='kole-tang';
 
 function openPreview(localStorage,host){
   const elements=new Map(),events=new Map(),warnings=[];
+  let search='no matching fixture',rating='',cards=[];
   const audio={volume:1,playing:false,setVolume(level){this.volume=level;},async set(on){this.playing=on;}};
   const window={
     webkit:host&&{messageHandlers:{tank:host}},
@@ -20,25 +21,46 @@ function openPreview(localStorage,host){
   const document={
     body:{classList:{toggle(){},remove(){}}},
     getElementById(id){
+      if(id==='animal-card')return {content:{firstElementChild:{cloneNode(){
+        const fields=new Map();
+        return {dataset:{},querySelector(selector){
+          if(!fields.has(selector))fields.set(selector,{dataset:{},setAttribute(){}});
+          return fields.get(selector);
+        }};
+      }}}};
       if(!elements.has(id))elements.set(id,{
-        value:id==='search-animals'?'no matching fixture': '',
-        setAttribute(){},addEventListener(){},replaceChildren(){},
+        get value(){return id==='search-animals'?search:id==='reef-rating'?rating:this.currentValue??'';},
+        set value(value){this.currentValue=value;},
+        setAttribute(){},addEventListener(){},replaceChildren(fragment){if(id==='cards')cards=fragment.children;},
         set textContent(text){this.text=text;if(id==='save-warning')warnings.push(text);},
         get textContent(){return this.text;}
       });
       return elements.get(id);
     },
     querySelectorAll:()=>[],
-    createDocumentFragment:()=>({}),
+    createDocumentFragment:()=>({children:[],append(card){this.children.push(card);}}),
     addEventListener:(name,callback)=>events.set(name,callback)
   };
   vm.runInNewContext(app,{
     window,document,localStorage,Reef,species,animals,normalizeAnimalSearch,performance,location:{hash:''},
     waterPlayer:()=>audio,createScene:()=>new Promise(()=>{}),
-    setTimeout:()=>0,clearTimeout(){}
+    setTimeout:()=>0,clearTimeout(){},requestAnimationFrame:callback=>callback()
   });
-  return {window,document,events,warnings,audio};
+  return {window,document,events,warnings,audio,searchCards(query,filter=''){
+    search=query;rating=filter;
+    document.getElementById('reef-rating').onchange();
+    return cards.map(card=>card.querySelector('.rating').textContent);
+  }};
 }
+
+test('collection cards show the rating source and identify unrated species',()=>{
+  const {searchCards}=openPreview({getItem:()=>null});
+  assert.deepEqual(searchCards('flame angelfish'),['Reef with caution · LiveAquaria']);
+  assert.ok(searchCards('blue tang','Yes').includes('Reef compatible · LiveAquaria'));
+  assert.deepEqual(searchCards('green mandarin'),['Unrated']);
+  assert.deepEqual(searchCards('green mandarin','Yes'),[]);
+  assert.deepEqual(searchCards('flame angelfish','Yes'),[]);
+});
 
 test('failed browser saves warn once and keep the reef usable',()=>{
   let blocked=true;
