@@ -58,9 +58,9 @@ function openBrowserApp(initialTank,overrides={}){
     revokeObjectURL:url=>revoked.push(url)
   };
   vm.runInNewContext(app,{
-    window,document,localStorage:storage,Reef,species,animals,normalizeAnimalSearch,performance,
+    window,document,localStorage:storage,Reef,species,animals,normalizeAnimalSearch,performance,location:{hash:''},
     Blob:FakeBlob,URL,requestAnimationFrame:()=>{},
-    waterPlayer:()=>({set:async()=>{}}),
+    waterPlayer:()=>({set:async()=>{},setVolume(){}}),
     createScene:()=>Promise.resolve(fakeScene),
     setTimeout:()=>0,clearTimeout(){},
     ...overrides

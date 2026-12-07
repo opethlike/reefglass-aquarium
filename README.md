@@ -60,6 +60,8 @@ After building from source, double-click **Reefglass.app**. The universal app ru
 
 Click the **speaker** to hear small waves roll onto an Atlantic beach and recede over the sand. The quiet stereo field recording runs for 2 minutes 36 seconds before looping. Sound starts off in a new reef and the app remembers your choice. In desktop mode, use **Ocean Waves** in the fish menu.
 
+Hover over or keyboard-focus the speaker to reveal **Ocean volume**. The slider uses a gentle volume curve and remembers its level when you mute or reopen the reef. Press **M** to toggle ocean waves while you are not editing an input or using desktop mode.
+
 Choose **Drifting Reef** from the **My Reef** menu to watch visiting animals. It starts empty. The first fish sets off after 2–5 seconds, and more arrive roughly every 11–20 seconds until five have gathered. After that, a fish can arrive or leave about every 22–44 seconds, usually keeping five to nine on the reef. The visitor pool draws from 288 free-swimming fish up to 38 cm in adult length. They enter from the sides and join their normal routes.
 
 One to three visitors from the 81 mobile invertebrates can use the sand bed on their own schedule. Shrimp and crabs cross the sand more quickly than grazing snails or sea stars. Attached animals such as clams and anemones can be placed in **My Reef**. In desktop mode, use **Drifting Reef** in the fish menu. Switching back brings up your own collection. Quitting while Drifting Reef is active saves its visitors and resumes their visit when you reopen it.

@@ -12,6 +12,7 @@ const storageKey='reefglass-display-v2',fish='kole-tang';
 
 function openPreview(localStorage,host){
   const elements=new Map(),events=new Map(),warnings=[];
+  const audio={volume:1,playing:false,setVolume(level){this.volume=level;},async set(on){this.playing=on;}};
   const window={
     webkit:host&&{messageHandlers:{tank:host}},
     addEventListener:(name,callback)=>events.set(name,callback)
@@ -32,11 +33,11 @@ function openPreview(localStorage,host){
     addEventListener:(name,callback)=>events.set(name,callback)
   };
   vm.runInNewContext(app,{
-    window,document,localStorage,Reef,species,animals,normalizeAnimalSearch,performance,
-    waterPlayer:()=>({}),createScene:()=>new Promise(()=>{}),
+    window,document,localStorage,Reef,species,animals,normalizeAnimalSearch,performance,location:{hash:''},
+    waterPlayer:()=>audio,createScene:()=>new Promise(()=>{}),
     setTimeout:()=>0,clearTimeout(){}
   });
-  return {window,document,events,warnings};
+  return {window,document,events,warnings,audio};
 }
 
 test('failed browser saves warn once and keep the reef usable',()=>{
@@ -74,4 +75,31 @@ test('native saves still use the bridge without accessing browser storage',()=>{
   const [save]=messages.filter(message=>message.type==='save');
   assert.equal(JSON.parse(save.value).fish.at(-1).type,fish);
   assert.deepEqual(preview.warnings,[]);
+});
+
+test('ocean controls save volume, preserve mute, and restore the slider on reopening',()=>{
+  const values=new Map();
+  const storage={getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,value)};
+  const preview=openPreview(storage);
+  preview.document.getElementById('water-volume').oninput({target:{value:'25'}});
+  assert.equal(preview.audio.volume,.25);
+  assert.equal(preview.audio.playing,false);
+  assert.equal(JSON.parse(values.get(storageKey)).waterVolume,.25);
+  const press=overrides=>preview.events.get('keydown')({key:'m',target:{tagName:'BODY'},...overrides});
+  press();
+  assert.equal(preview.audio.playing,true);
+  assert.equal(JSON.parse(values.get(storageKey)).waterSound,true);
+  assert.equal(preview.document.getElementById('toast').textContent,'Ocean waves on.');
+  for(const overrides of [{target:{tagName:'INPUT'}},{target:{tagName:'SELECT'}},{ctrlKey:true},{metaKey:true},{altKey:true},{repeat:true}]){
+    press(overrides);
+    assert.equal(preview.audio.playing,true,'typing and modified shortcuts do not toggle sound');
+  }
+  press();
+  assert.equal(preview.audio.playing,false);
+  assert.equal(JSON.parse(values.get(storageKey)).waterVolume,.25);
+  assert.equal(preview.document.getElementById('toast').textContent,'Ocean waves muted.');
+  const reopened=openPreview(storage);
+  assert.equal(reopened.audio.volume,.25);
+  assert.equal(reopened.document.getElementById('water-volume').value,25);
+  assert.equal(reopened.document.getElementById('water-volume-value').textContent,'25%');
 });

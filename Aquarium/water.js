@@ -36,10 +36,19 @@ function loadWaterRecording(){
   return recordingPromise;
 }
 
+function volumeToGain(level){
+  const volume=Number.isFinite(level)?Math.max(0,Math.min(1,level)):1;
+  return Math.pow(volume,1.8);
+}
+
 function waterPlayer(){
-  let context,gain,source,timer,wanted=false;
+  let context,gain,source,timer,wanted=false,volume=1;
   return {
     get playing(){return wanted && !!source && context?.state==='running';},
+    setVolume(level){
+      volume=Number.isFinite(level)?Math.max(0,Math.min(1,level)):1;
+      if(gain)gain.gain.setTargetAtTime(wanted?volumeToGain(volume):0,context.currentTime,.08);
+    },
     async set(on){
       wanted=on;clearTimeout(timer);
       if(!context && !on)return;
@@ -59,9 +68,9 @@ function waterPlayer(){
         }
       }
       const now=context.currentTime;
-      gain.gain.setTargetAtTime(on ? 1 : 0,now,on ? 1.2 : .15);
+      gain.gain.setTargetAtTime(on ? volumeToGain(volume) : 0,now,on ? 1.2 : .15);
       if(!on)timer=setTimeout(()=>{if(!wanted)context.suspend().catch(()=>{});},1100);
     }
   };
 }
-if(typeof module!=='undefined')module.exports={makeWaterLoop,waterPlayer};
+if(typeof module!=='undefined')module.exports={makeWaterLoop,waterPlayer,volumeToGain};

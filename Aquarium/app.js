@@ -38,7 +38,7 @@ if(sharedHash){
       return
     }
 
-    const {desktop,waterSound,...rest}= shared
+    const {desktop,waterSound,waterVolume,...rest}= shared
     Object.assign(state,rest)
     $('shared-text').textContent='Viewing a shared reef('+state.fish.length+'fish.'+state.inverts.length+' inverts)'
     $('shared-banner').hidden=false
@@ -106,6 +106,11 @@ function showSound(){
   const button=$('water-sound'),on=state.waterSound;
   button.innerHTML='<i>'+svg(on?'speaker':'muted')+'</i>';
   button.setAttribute('aria-pressed',String(on));button.title=(on?'Mute':'Turn on')+' ocean waves';
+  const percent=Math.round(state.waterVolume*100);
+  $('water-volume').value=percent;
+  $('water-volume').setAttribute('aria-valuetext',percent+'%');
+  $('water-volume-value').textContent=percent+'%';
+  water.setVolume(state.waterVolume);
   post('waterSound',on);
 }
 window.reefSetWaterSound=async on=>{
@@ -116,6 +121,11 @@ window.reefSetWaterSound=async on=>{
   }}
 };
 $('water-sound').onclick=()=>window.reefSetWaterSound(!state.waterSound);
+$('water-volume').oninput=e=>{
+  const level=Number(e.target.value)/100;
+  state.waterVolume=Number.isFinite(level)?Math.max(0,Math.min(1,level)):1;
+  showSound();save();wake();
+};
 showSound();
 if(state.waterSound){
   // A browser preview may require a gesture to resume a saved preference.
@@ -240,7 +250,7 @@ function wake(){
   clearTimeout(idleTimer);document.body.classList.remove('idle');
   if(!quiet&&!desktop)traffic(false);
   idleTimer=setTimeout(()=>{
-    if(!quiet&&!desktop&&$('library').hidden&&!document.querySelector('button:focus-visible,select:focus-visible')&&!document.querySelector('button:hover,select:hover')&&!document.activeElement?.matches('select')){
+    if(!quiet&&!desktop&&$('library').hidden&&!document.querySelector('button:focus-visible,select:focus-visible,.sound-control:focus-within')&&!document.querySelector('button:hover,select:hover,.sound-control:hover')&&!document.activeElement?.matches('select')){
       document.body.classList.add('idle');traffic(true);
     }
   },6700);
@@ -330,6 +340,10 @@ window.addEventListener('keydown',e=>{
   if(e.key==='Escape'){if(quiet)setQuiet(false);else if(!$('library').hidden)closeLibrary();}
   if(e.key.toLowerCase()==='h')setQuiet(!quiet);
   if(e.key.toLowerCase()==='f')fullscreen();
+  if(e.key.toLowerCase()==='m'){
+    window.reefSetWaterSound(!state.waterSound);
+    notify(state.waterSound?'Ocean waves on.':'Ocean waves muted.');
+  }
   if(e.key.toLowerCase()==='a'&&!state.drift&&$('library').hidden){setQuiet(false);library(true);}
 });
 window.addEventListener('pagehide',save);

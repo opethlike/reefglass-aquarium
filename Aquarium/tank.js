@@ -91,7 +91,7 @@ const Reef = (() => {
     return adult-(adult-lengthCm(f.type,'young'))*(1-growth(f,t));
   }
   function fresh(){
-    return {version:2,time:0,desktop:false,waterSound:false,inverts:starterSnails(),fish:[
+    return {version:2,time:0,desktop:false,waterSound:false,waterVolume:1,inverts:starterSnails(),fish:[
       fish('ocellaris',.88),fish('ocellaris',.34),fish('blue-tang',.48),
       fish('gramma',.15),fish('yellow-tang',.84),fish('cardinal',.43)
     ]};
@@ -108,7 +108,8 @@ const Reef = (() => {
       if(f && Object.hasOwn(invertebrates,f.type) && Number.isFinite(f.seed) && Number.isFinite(f.born) &&
         Number.isInteger(f.site) && sites[f.site] && !inverts.some(b=>b.site===f.site))inverts.push(f);
     }
-    const tank={version:2,time:s.time,desktop:s.desktop===true,waterSound:s.waterSound===true,fish:residents,inverts};
+    const tank={version:2,time:s.time,desktop:s.desktop===true,waterSound:s.waterSound===true,
+      waterVolume:Number.isFinite(s.waterVolume)?clamp(s.waterVolume,0,1):1,fish:residents,inverts};
     if(Array.isArray(s.drift?.fish)){
       const visitors=s.drift.fish.filter(f=>f && visitorTypes.includes(f.type) && Number.isFinite(f.born) &&
         f.born<=s.time && Number.isFinite(f.seed) && f.seed>=0 && f.seed<=1).slice(0,maxVisitors).map(f=>{
