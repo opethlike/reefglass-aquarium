@@ -317,7 +317,16 @@ $('hide').onclick=()=>setQuiet(true);$('reveal').onclick=()=>setQuiet(false);
 window.fullscreenChanged=full=>{
   $('full').innerHTML='<i>'+svg(full?'shrink':'expand')+'</i>';$('full').setAttribute('aria-label',full?'Exit full screen':'Enter full screen');
 };
-function fullscreen(){if(phone)return;if(host)post('fullscreen',null);else if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen();}
+async function fullscreen(){
+  if(phone)return;
+  if(host){post('fullscreen',null);return;}
+  try{
+    if(document.fullscreenElement)await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  }catch{
+    notify('Unable to change fullscreen mode.');
+  }
+}
 $('full').onclick=fullscreen;document.addEventListener('fullscreenchange',()=>window.fullscreenChanged(!!document.fullscreenElement));
 $('desktop').onclick=()=>post('desktop',true);
 function updateVisitors(){
