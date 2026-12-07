@@ -40,6 +40,19 @@ function openPreview(localStorage,host){
   return {window,document,events,warnings,audio};
 }
 
+test('browser fullscreen handles rejected requests to enter and exit',async()=>{
+  const {document}=openPreview({getItem:()=>null});
+  document.documentElement={async requestFullscreen(){throw new Error('Fullscreen denied');}};
+  document.exitFullscreen=async()=>{throw new Error('Fullscreen exit denied');};
+  const toast=document.getElementById('toast');
+  await document.getElementById('full').onclick();
+  assert.equal(toast.textContent,'Unable to change fullscreen mode.');
+  toast.textContent='';
+  document.fullscreenElement=document.documentElement;
+  await document.getElementById('full').onclick();
+  assert.equal(toast.textContent,'Unable to change fullscreen mode.');
+});
+
 test('failed browser saves warn once and keep the reef usable',()=>{
   let blocked=true;
   const values=new Map();
