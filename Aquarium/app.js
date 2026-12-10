@@ -216,7 +216,6 @@ function refresh(){
   for(const id of ['young','mature'])$(id).setAttribute('aria-pressed',String(id===stage));
   $('show-fish').setAttribute('aria-pressed',String(group==='fish'));
   $('show-inverts').setAttribute('aria-pressed',String(group==='inverts'));
-  $('show-residents').textContent=residentsOnly?'Show all':'In my reef';
   $('show-residents').setAttribute('aria-pressed',String(residentsOnly));
 }
 function change(type,adding,age=stage){
