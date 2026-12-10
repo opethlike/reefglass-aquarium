@@ -153,11 +153,10 @@ function refresh(){
   if(filterChanged){
     page=0;lastFilter=filterKey;
     matches=Object.keys(animals).filter(type=>{
-      const animal=animals[type];
       return !!species[type]===(group==='fish') && (!residentsOnly || residentTypes.has(type)) &&
-        searchable[type].includes(query) &&
-        (!$('reef-rating').value || animal.rating===$('reef-rating').value);
+        searchable[type].includes(query);
     });
+    matches=filterByRating(matches,animals,$('reef-rating').value);
   }
   const viewKey=filterKey+'|'+page;
   if(viewKey!==lastView){
