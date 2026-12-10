@@ -324,7 +324,8 @@ function setQuiet(on){
   quiet=on;library(false);document.body.classList.toggle('quiet',on);$('reveal').hidden=!on;
   traffic(on||desktop);if(!on)wake();
 }
-$('hide').onclick=()=>setQuiet(true);$('reveal').onclick=()=>setQuiet(false);
+$('hide').onclick=()=>{const fromHide=document.activeElement===$('hide');setQuiet(true);if(fromHide)$('reveal').focus();};
+$('reveal').onclick=()=>{const fromReveal=document.activeElement===$('reveal');setQuiet(false);if(fromReveal)$('hide').focus();};
 window.fullscreenChanged=full=>{
   $('full').innerHTML='<i>'+svg(full?'shrink':'expand')+'</i>';$('full').setAttribute('aria-label',full?'Exit full screen':'Enter full screen');
 };
