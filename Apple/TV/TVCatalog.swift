@@ -35,13 +35,19 @@ struct TVCatalog: View {
     @State private var selected: TVAnimal?
     private let pageSize = 16
 
+    private func normalizedSearch(_ value: String) -> String {
+        value
+            .replacingOccurrences(of: "'", with: "")
+            .replacingOccurrences(of: "’", with: "")
+    }
+
     private var filtered: [TVAnimal] {
-        let search = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let search = normalizedSearch(query.trimmingCharacters(in: .whitespacesAndNewlines))
         return tank.catalog.filter { animal in
             animal.fish == fish &&
             (!residentsOnly || tank.number(animal, stage: "mature") + tank.number(animal, stage: "young") > 0) &&
-            (search.isEmpty || animal.name.localizedCaseInsensitiveContains(search) ||
-             animal.latin.localizedCaseInsensitiveContains(search))
+            (search.isEmpty || normalizedSearch(animal.name).localizedCaseInsensitiveContains(search) ||
+             normalizedSearch(animal.latin).localizedCaseInsensitiveContains(search))
         }
     }
     var body: some View {
