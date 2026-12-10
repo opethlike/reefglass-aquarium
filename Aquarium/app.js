@@ -348,7 +348,7 @@ window.addEventListener('pointermove',()=>{if(!quiet&&!desktop)wake();},{passive
 window.addEventListener('keydown',e=>{
   if(e.altKey||e.ctrlKey||e.metaKey||e.repeat||desktop || (['INPUT','SELECT'].includes(e.target.tagName) && e.key!=='Escape'))return;
   if(!quiet)wake();
-  if(e.key==='Escape'){if(quiet)setQuiet(false);else if(!$('library').hidden)closeLibrary();}
+  if(e.key==='Escape'){if(cancelingSearchComposition(e))return;if(quiet)setQuiet(false);else if(!$('library').hidden)closeLibrary();}
   if(e.key.toLowerCase()==='h')setQuiet(!quiet);
   if(e.key.toLowerCase()==='f')fullscreen();
   if(e.key.toLowerCase()==='m'){
