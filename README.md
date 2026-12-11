@@ -10,18 +10,15 @@ Reefglass is an offline, zero-dependency saltwater aquarium simulator for browse
 
 ## Start here: your first Reefglass PR
 
-Try the live demo above. If you haven't had a PR merged in Reefglass yet, these four small fixes are a good place to start. None requires Xcode.
+Try the live demo above, then pick one of these small tasks. None requires Xcode.
 
-- **[Make the shared reef preview easier to read (#113)](https://github.com/opethlike/reefglass-aquarium/issues/113):** Fix the wording and make the resident counts readable.
-- **[Show an error when creating a share link fails (#115)](https://github.com/opethlike/reefglass-aquarium/issues/115):** Give the user feedback without removing the clipboard fallback.
-- **[Show the right reef mode in a shared preview (#116)](https://github.com/opethlike/reefglass-aquarium/issues/116):** Keep the controls in sync without overwriting the visitor’s saved reef.
-- **[Keep near-one resident seeds shareable (#117)](https://github.com/opethlike/reefglass-aquarium/issues/117):** Add a Node regression test and keep the existing link format.
+- **[Clean up the shared reef banner (#113)](https://github.com/opethlike/reefglass-aquarium/issues/113):** Fix the wording and resident counts in the browser.
+- **[Test saved visitor schedules (#66)](https://github.com/opethlike/reefglass-aquarium/issues/66):** Add one focused Node test for Drifting Reef timer defaults and limits. No simulation changes needed.
+- **[Show faded controls when you tab to them (#68)](https://github.com/opethlike/reefglass-aquarium/issues/68):** Fix one keyboard navigation behavior in the browser.
 
-Pick one issue and comment before starting so two people don’t work on the same fix. If you've already contributed to Reefglass, please give newcomers first dibs on these four. The [contributor guide](CONTRIBUTING.md) covers the offline browser smoke test and `npm test`.
+Please comment on the issue before starting so two people don’t work on the same fix. If you’ve already contributed to Reefglass, give newcomers first dibs on these three. The [contributor guide](CONTRIBUTING.md) covers the offline browser smoke test and `npm test`.
 
-More options: [visitor schedule tests (#66)](https://github.com/opethlike/reefglass-aquarium/issues/66), [catalog diet checks (#65)](https://github.com/opethlike/reefglass-aquarium/issues/65), [keyboard focus on faded controls (#68)](https://github.com/opethlike/reefglass-aquarium/issues/68), and the [help wanted queue](https://github.com/opethlike/reefglass-aquarium/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22help%20wanted%22).
-
-Before starting, [check the open pull requests](https://github.com/opethlike/reefglass-aquarium/pulls?q=is%3Apr+is%3Aopen) for existing work.
+Looking for more? See the [help wanted queue](https://github.com/opethlike/reefglass-aquarium/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22help%20wanted%22) and [open pull requests](https://github.com/opethlike/reefglass-aquarium/pulls?q=is%3Apr+is%3Aopen) before choosing a task.
 
 ![A blue tang and clownfish swimming above coral in Reefglass](Reefglass%20Preview.jpg)
 
