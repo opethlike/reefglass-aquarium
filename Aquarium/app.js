@@ -67,14 +67,22 @@ $('shared-back').onclick=()=>{
 $('share-reef').hidden=!!host
 $('share-reef').onclick=async()=>{
   updateClock()
-  const link = location.origin + location.pathname+"#reef="+await packText(encodeReef(state))
+  let link
+  try{
+    link = location.origin + location.pathname+"#reef="+await packText(encodeReef(state))
+  }
+  catch{
+    notify('Could not create a reef link. Please try again.')
+    return
+  }
   try{
     await navigator.clipboard.writeText(link)
-    notify('Reef link is copied')
   }
   catch{
     prompt('copy this link:',link)
+    return
   }
+  notify('Reef link is copied')
 }
 let scene, quiet=false, desktop=false, idleTimer,toastTimer,desktopTimer;
 let saveFailed=false;
