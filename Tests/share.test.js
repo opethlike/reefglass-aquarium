@@ -7,6 +7,7 @@ const { encodeReef, decodeReef, packText, unpackText } = require('../Aquarium/sh
 const fishTypes = Object.keys(species), inverts = Object.keys(invertebrates);
 const round1 = (n) => Math.round(n * 10) / 10;
 const round5 = (n) => Math.round(n * 100000) / 100000;
+const seedOut = (n) => Math.min(round5(n), 0.99999);
 
 function sampleTank(nFish, nInverts) {
   const s = Reef.fresh();
@@ -31,13 +32,13 @@ function assertSameReef(original, back) {
   original.fish.forEach((f, i) => {
     assert.equal(back.fish[i].type, f.type);
     assert.equal(back.fish[i].stage, f.stage);
-    assert.equal(back.fish[i].seed, round5(f.seed));
+    assert.equal(back.fish[i].seed, seedOut(f.seed));
     assert.equal(back.fish[i].born, round1(f.born));
   });
   original.inverts.forEach((f) => {
     const got = back.inverts.find((x) => x.site === f.site);
     assert.equal(got.type, f.type);
-    assert.equal(got.seed, round5(f.seed));
+    assert.equal(got.seed, seedOut(f.seed));
   });
 }
 
@@ -91,6 +92,30 @@ test('unpack rejects a small compressed input that expands past the decoded limi
   await assert.rejects(unpackText(packed), /bad share text/);
 });
 
+
+test('a fish and an invertebrate with a near-one seed survive encode and decode', () => {
+  const s = Reef.fresh();
+  s.time = 100;
+  s.fish = [{ type: fishTypes[0], seed: 0.999999, born: -10, stage: 'mature' }];
+  s.inverts = [{ type: inverts[0], seed: 0.999999, born: -10, site: 0 }];
+  const back = decodeReef(encodeReef(s));
+  assert.notEqual(back, null);
+  assert.equal(back.fish.length, 1);
+  assert.equal(back.inverts.length, 1);
+  assert.ok(back.fish[0].seed < 1 && back.fish[0].seed >= 0.99999, `fish seed ${back.fish[0].seed}`);
+  assert.ok(back.inverts[0].seed < 1 && back.inverts[0].seed >= 0.99999, `invert seed ${back.inverts[0].seed}`);
+});
+
+test('ordinary seeds encode and decode unchanged', () => {
+  const s = Reef.fresh();
+  s.time = 100;
+  s.fish = [{ type: fishTypes[0], seed: 0.123456, born: -10, stage: 'mature' }];
+  s.inverts = [{ type: inverts[0], seed: 0.5, born: -10, site: 0 }];
+  const back = decodeReef(encodeReef(s));
+  assert.notEqual(back, null);
+  assert.equal(back.fish[0].seed, 0.12346);
+  assert.equal(back.inverts[0].seed, 0.5);
+});
 
 test('unpack counts decoded UTF-16 length across multibyte chunks', async () => {
   const text = '🙂'.repeat(2000);

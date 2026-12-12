@@ -10,6 +10,8 @@ const maxText = 4000
 
 const round1 =(n)=> Math.round(n*10)/10
 const round5 =(n)=> Math.round(n*100000)/100000
+// Seeds must stay below 1 to decode, so a seed that rounds up to 1 is capped at 0.99999.
+const seed5 =(n)=> Math.min(round5(n), 0.99999)
 const isNumber =(n)=> Number.isFinite(n)
 
 
@@ -19,7 +21,7 @@ function encodeReef(state){
             .filter((f)=> f && fishIndex.has(f.type) && isNumber(f.seed) && isNumber(f.born))
             .slice(0,maxFish)
             .map((f)=>{
-                const parts = [fishIndex.get(f.type),round5(f.seed),round1(f.born),f.stage ==='young' ? 0:1]
+                const parts = [fishIndex.get(f.type),seed5(f.seed),round1(f.born),f.stage ==='young' ? 0:1]
                 if(f.stage === 'young')parts.push(round1(isNumber(f.growthStart) ? f.growthStart :f.born))
                 return parts.join(":")
             })
@@ -27,7 +29,7 @@ function encodeReef(state){
             .filter((f)=> f && invertIndex.has(f.type) && Number.isInteger(f.site) && f.site>=0 && f.site<maxInverts 
                     && isNumber(f.seed) && isNumber(f.born))
             .slice(0,maxInverts)
-            .map((f)=> [invertIndex.get(f.type),f.site, round5(f.seed),round1(f.born)].join(':'))
+            .map((f)=> [invertIndex.get(f.type),f.site, seed5(f.seed),round1(f.born)].join(':'))
 
     return ['2',time,fish.join(','),inverts.join(',')].join(';')
 }
