@@ -640,6 +640,21 @@ const Reef = (() => {
       });
     };
   }
-  return {fresh,restore,parseImport,add,remove,setDrift,tickDrift,predationWarnings,lengthCm,currentLength,growth,growthSeconds,stageAt,pose,clamp,limit,reefDepth,swimmingSchool,floorPose,invertLimit:sites.length};
+  // Text for the "Who's visiting?" list, or null when My Reef is shown.
+  function visitorSummary(s){
+    if(!s.drift)return null;
+    const counts=new Map();
+    for(const f of [...s.drift.fish,...s.drift.inverts]){
+      const animal=animals[f.type];if(!animal)continue;
+      const leaving=f.leaveAt!==undefined;
+      const key=f.type+'|'+(leaving?'leaving':'here');
+      const entry=counts.get(key)||{animal,leaving,n:0};
+      entry.n++;counts.set(key,entry);
+    }
+    const parts=[...counts.values()].map(({animal,leaving,n})=>
+      animal.name+(animal.latin?' ('+animal.latin+')':'')+(n>1?' ×'+n:'')+(leaving?' (leaving)':''));
+    return parts.length?'Who’s visiting? '+parts.join(' · '):'Who’s visiting? Nobody yet. Visitors are listed here as they arrive.';
+  }
+  return {fresh,restore,parseImport,add,remove,setDrift,tickDrift,visitorSummary,predationWarnings,lengthCm,currentLength,growth,growthSeconds,stageAt,pose,clamp,limit,reefDepth,swimmingSchool,floorPose,invertLimit:sites.length};
 })();
 if(typeof module!=='undefined')module.exports={Reef,species,invertebrates};
