@@ -6,8 +6,10 @@ const vm=require('node:vm');
 const {Reef,species,invertebrates}=require('../Aquarium/tank.js');
 const animals={...species,...invertebrates};
 const normalizeAnimalSearch=require('../Aquarium/search.js');
+const {encodeReef,decodeReef,packText,unpackText}=require('../Aquarium/share.js');
 
 const app=readFileSync(join(__dirname,'../Aquarium/app.js'),'utf8');
+const storageKey='reefglass-display-v2';
 
 function openBrowserApp(initialTank,overrides={}){
   const elements=new Map(),events=new Map(),clicks=[],revoked=[],createdBlobs=[];
@@ -17,12 +19,41 @@ function openBrowserApp(initialTank,overrides={}){
     getItem:key=>values.get(key)??null,
     setItem(key,value){values.set(key,value);}
   };
-  let sceneDraws=0,loadCalls=0;
+  let sceneDraws=0,loadCalls=0,loadCompleted=0,holdLoadCall=null,releaseHeldLoad=null;
+  const sceneSequence=[],animationFrames=[];
   const fakeScene={
-    draw(){sceneDraws++;},
-    loadResidents(){loadCalls++;return Promise.resolve();},
+    draw(){sceneDraws++;sceneSequence.push(`draw-after-${loadCompleted}`);},
+    loadResidents(){
+      const call=++loadCalls;
+      sceneSequence.push(`load-start-${call}`);
+      if(holdLoadCall===call){
+        holdLoadCall=null;
+        return new Promise(resolve=>{
+          releaseHeldLoad=()=>{
+            loadCompleted++;
+            sceneSequence.push(`load-complete-${call}`);
+            resolve();
+          };
+        });
+      }
+      return Promise.resolve().then(()=>{
+        loadCompleted++;
+        sceneSequence.push(`load-complete-${call}`);
+      });
+    },
+    loadArt(){return Promise.resolve();},
     youngPortrait:()=>false
   };
+  function requestAnimationFrame(callback){
+    if(callback.name==='frame')animationFrames.push(callback);
+    return animationFrames.length;
+  }
+  function runNextFrame(){
+    const callback=animationFrames.shift();
+    if(!callback)return false;
+    callback(performance.now()+100);
+    return true;
+  }
   const window={
     addEventListener:(name,cb)=>events.set(name,cb),
     confirm:()=>true
@@ -59,7 +90,7 @@ function openBrowserApp(initialTank,overrides={}){
   };
   vm.runInNewContext(app,{
     window,document,localStorage:storage,Reef,species,animals,normalizeAnimalSearch,performance,location:{hash:''},
-    Blob:FakeBlob,URL,requestAnimationFrame:()=>{},
+    Blob:FakeBlob,URL,requestAnimationFrame,
     waterPlayer:()=>({set:async()=>{},setVolume(){}}),
     createScene:()=>Promise.resolve(fakeScene),
     setTimeout:()=>0,clearTimeout(){},
@@ -67,7 +98,11 @@ function openBrowserApp(initialTank,overrides={}){
   });
   return {
     window,document,elements,storage,values,clicks,revoked,createdBlobs,
-    getSceneCounts:()=>({sceneDraws,loadCalls})
+    getSceneCounts:()=>({sceneDraws,loadCalls,loadCompleted}),
+    getSceneSequence:()=>sceneSequence.slice(),
+    holdNextResidentLoad:()=>{holdLoadCall=loadCalls+1;},
+    releaseHeldResidentLoad:()=>{const release=releaseHeldLoad;releaseHeldLoad=null;if(release)release();},
+    runNextFrame
   };
 }
 
@@ -224,4 +259,154 @@ test('browser export/import panel is hidden in native host mode',()=>{
   };
   const appEnv=openBrowserApp(null,{window:nativeWindow,localStorage:undefined});
   assert.equal(appEnv.document.getElementById('tank-transfer').hidden,true);
+});
+
+async function openSharedPreview(savedTank){
+  const sharedLink=`#reef=${await packText(encodeReef(Reef.fresh()))}`;
+  let reloads=0;
+  const location={hash:sharedLink,pathname:'/aquarium',search:'',origin:'https://reef.example',reload(){reloads++;}};
+  const history={replaceState(){location.hash='';}};
+  const delayedUnpackText=async packed=>{
+    await new Promise(resolve=>setTimeout(resolve,0));
+    return unpackText(packed);
+  };
+  const preview=openBrowserApp(savedTank,{location,history,decodeReef,unpackText:delayedUnpackText});
+  for(let attempt=0;attempt<50;attempt++){
+    const counts=preview.getSceneCounts(),sequence=preview.getSceneSequence();
+    if(preview.elements.get('shared-text')?.textContent?.startsWith('Viewing a shared reef') && counts.loadCalls>=2 && counts.loadCompleted>=2 && sequence.includes('draw-after-2'))break;
+    await new Promise(resolve=>setTimeout(resolve,10));
+  }
+  const counts=preview.getSceneCounts(),sequence=preview.getSceneSequence();
+  assert.match(preview.elements.get('shared-text')?.textContent??'',/^Viewing a shared reef/);
+  assert.ok(counts.loadCalls>=2,'shared preview must request resident artwork');
+  assert.ok(counts.loadCompleted>=2,'shared resident artwork must finish loading');
+  assert.ok(sequence.includes('draw-after-2'),'shared preview must draw after its resident load');
+  return {...preview,location,getReloads:()=>reloads};
+}
+
+async function openSharedPreviewWithPendingLoad(savedTank){
+  const sharedLink=`#reef=${await packText(encodeReef(Reef.fresh()))}`;
+  const location={hash:sharedLink,pathname:'/aquarium',search:'',origin:'https://reef.example',reload(){}};
+  const history={replaceState(){location.hash='';}};
+  const delayedUnpackText=async packed=>{
+    await new Promise(resolve=>setTimeout(resolve,0));
+    return unpackText(packed);
+  };
+  const preview=openBrowserApp(savedTank,{location,history,decodeReef,unpackText:delayedUnpackText});
+  for(let attempt=0;attempt<10 && preview.getSceneCounts().loadCompleted<1;attempt++)await Promise.resolve();
+  assert.equal(preview.getSceneCounts().loadCompleted,1,'saved reef artwork should finish before the shared load is held');
+  preview.holdNextResidentLoad();
+  for(let attempt=0;attempt<50;attempt++){
+    if(preview.getSceneCounts().loadCalls>=2 && preview.elements.get('shared-text')?.textContent?.startsWith('Viewing a shared reef'))break;
+    await new Promise(resolve=>setTimeout(resolve,10));
+  }
+  assert.equal(preview.getSceneCounts().loadCalls,2);
+  assert.equal(preview.getSceneCounts().loadCompleted,1,'shared resident load should still be pending');
+  return preview;
+}
+
+test('shared home preview synchronizes mode UI when the saved reef is already home',async()=>{
+  const saved=Reef.fresh();
+  const original=JSON.stringify(saved);
+  const preview=await openSharedPreview(saved);
+  assert.equal(preview.values.get(storageKey),original);
+  assert.equal(preview.elements.get('reef-mode').value,'home');
+  assert.equal(preview.elements.get('reef-title').textContent,'Coral Lagoon');
+  assert.equal(preview.elements.get('picker').hidden,false);
+  preview.elements.get('shared-back').onclick();
+  assert.equal(preview.getReloads(),1);
+  assert.equal(preview.values.get(storageKey),original);
+});
+
+test('shared home preview replaces stale Drifting Reef controls without overwriting its saved state',async()=>{
+  const saved={...Reef.fresh(),drift:{fish:[],inverts:[],nextAt:0,nextInvertAt:0}};
+  const original=JSON.stringify(saved);
+  const preview=await openSharedPreview(saved);
+  assert.equal(preview.values.get(storageKey),original);
+  assert.equal(preview.elements.get('reef-mode').value,'home');
+  assert.equal(preview.elements.get('reef-title').textContent,'Coral Lagoon');
+  assert.equal(preview.elements.get('picker').hidden,false);
+  preview.elements.get('shared-back').onclick();
+  assert.equal(preview.getReloads(),1);
+  assert.equal(preview.values.get(storageKey),original);
+  const restored=openBrowserApp(JSON.parse(original));
+  assert.equal(restored.elements.get('reef-mode').value,'drift');
+  assert.equal(restored.elements.get('reef-title').textContent,'Drifting Reef');
+});
+
+test('shared preview loads its residents before drawing the shared reef',async()=>{
+  const saved={...Reef.fresh(),drift:{fish:[],inverts:[],nextAt:0,nextInvertAt:0}};
+  const preview=await openSharedPreview(saved);
+  const counts=preview.getSceneCounts(),sequence=preview.getSceneSequence();
+  assert.ok(counts.loadCalls>=2);
+  assert.ok(counts.loadCompleted>=2);
+  const sharedLoad=sequence.indexOf('load-start-2');
+  const sharedLoadComplete=sequence.indexOf('load-complete-2');
+  const sharedDraw=sequence.indexOf('draw-after-2');
+  assert.ok(sharedLoad>=0);
+  assert.ok(sharedLoadComplete>sharedLoad);
+  assert.ok(sharedDraw>sharedLoadComplete);
+});
+
+test('shared preview stays read-only until Save to my Reef is selected',async()=>{
+  const saved={...Reef.fresh(),drift:{fish:[],inverts:[],nextAt:0,nextInvertAt:0}};
+  const preview=await openSharedPreview(saved);
+  const before=JSON.parse(preview.window.reefSnapshot());
+  assert.equal(preview.elements.get('reef-mode').disabled,true);
+  assert.equal(preview.elements.get('import-tank').disabled,true);
+  preview.window.reefAddFish('ocellaris');
+  preview.window.reefSetDrift(true);
+  let importRead=false;
+  preview.elements.get('import-file').onchange({target:{files:[{
+    size:1,
+    async text(){importRead=true;return JSON.stringify(Reef.fresh());}
+  }]}});
+  const during=JSON.parse(preview.window.reefSnapshot());
+  assert.equal(during.fish.length,before.fish.length);
+  assert.equal(during.drift,undefined);
+  assert.equal(importRead,false);
+
+  preview.elements.get('shared-save').onclick();
+  assert.equal(preview.elements.get('reef-mode').disabled,false);
+  assert.equal(preview.elements.get('import-tank').disabled,false);
+  preview.window.reefAddFish('ocellaris');
+  const savedAfterEdit=JSON.parse(preview.values.get(storageKey));
+  assert.equal(savedAfterEdit.fish.length,before.fish.length+1);
+});
+
+
+test('an invalid shared link restores the saved reef editing controls',async()=>{
+  const saved=Reef.fresh();
+  const invalid=openBrowserApp(saved,{
+    location:{hash:'#reef=broken',pathname:'/',search:''},
+    history:{replaceState(){}},
+    unpackText:async()=>{throw new Error('invalid shared link');}
+  });
+  for(let attempt=0;attempt<50;attempt++){
+    if(invalid.elements.get('reef-mode')?.disabled===false)break;
+    await new Promise(resolve=>setTimeout(resolve,10));
+  }
+  assert.equal(invalid.elements.get('reef-mode').disabled,false);
+  assert.equal(invalid.elements.get('import-tank').disabled,false);
+  const before=JSON.parse(invalid.window.reefSnapshot());
+  invalid.window.reefAddFish('ocellaris');
+  const after=JSON.parse(invalid.values.get(storageKey));
+  assert.equal(after.fish.length,before.fish.length+1);
+});
+
+
+test('the animation loop does not draw shared residents while their artwork is loading',async()=>{
+  const preview=await openSharedPreviewWithPendingLoad(Reef.fresh());
+  const before=preview.getSceneCounts().sceneDraws;
+  assert.equal(preview.runNextFrame(),true);
+  assert.equal(preview.getSceneCounts().sceneDraws,before);
+  preview.releaseHeldResidentLoad();
+  for(let attempt=0;attempt<50;attempt++){
+    if(preview.getSceneCounts().sceneDraws>before)break;
+    await new Promise(resolve=>setTimeout(resolve,0));
+  }
+  const sequence=preview.getSceneSequence();
+  assert.equal(preview.getSceneCounts().loadCompleted,2);
+  assert.equal(preview.getSceneCounts().sceneDraws,before+1);
+  assert.ok(sequence.indexOf('draw-after-2')>sequence.indexOf('load-complete-2'));
 });

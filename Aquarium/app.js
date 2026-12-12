@@ -34,16 +34,19 @@ if(sharedHash){
     if(!shared){
       previewing=false
       history.replaceState(null,'',location.pathname+location.search)
+      showMode()
+      refresh()
       notify('That shared reel link could not be opened.',6000)
       return
     }
 
     const {desktop,waterSound,waterVolume,...rest}= shared
     Object.assign(state,rest)
+    if(!Object.hasOwn(shared,'drift'))delete state.drift
     $('shared-text').textContent='Viewing a shared reef('+state.fish.length+'fish.'+state.inverts.length+' inverts)'
     $('shared-banner').hidden=false
-    scene?.draw()
-    refresh()
+    showMode()
+    loadSceneResidents('A shared reef portrait could not be opened.')
   })
 }
 async function readSharedReef(hash){
@@ -57,6 +60,7 @@ $('shared-save').onclick=()=>{
   previewing=false
   history.replaceState(null,'',location.pathname+location.search)
   $('shared-banner').hidden=true
+  showMode()
   save()
   notify('Shared reef is saved to my Reef')
 }
@@ -85,6 +89,20 @@ $('share-reef').onclick=async()=>{
   notify('Reef link is copied')
 }
 let scene, quiet=false, desktop=false, idleTimer,toastTimer,desktopTimer;
+let sceneDrawPaused=false,residentLoadGeneration=0;
+function loadSceneResidents(errorMessage='A reef portrait could not be opened.'){
+  if(!scene)return;
+  const generation=++residentLoadGeneration;
+  sceneDrawPaused=true;
+  scene.loadResidents().then(()=>{
+    if(generation!==residentLoadGeneration)return;
+    sceneDrawPaused=false;
+    scene.draw();
+  }).catch(()=>{
+    if(generation===residentLoadGeneration)sceneDrawPaused=false;
+    notify(errorMessage);
+  });
+}
 let saveFailed=false;
 // WebKit can suspend animation behind the desktop or lock screen. Sampling
 // elapsed session time on draw, interaction and save keeps growth independent
@@ -210,7 +228,10 @@ function refresh(){
     el.querySelector('.add').setAttribute('aria-label','Add '+who);
     el.querySelector('.plus').setAttribute('aria-label','Add another '+who);
     el.querySelector('.remove').setAttribute('aria-label','Remove one '+who);
-    el.querySelector('.remove').disabled=!n;
+    const hasSpace=isFish?state.fish.length<Reef.limit:state.inverts.length<Reef.invertLimit;
+    el.querySelector('.add').disabled=previewing||!hasSpace;
+    el.querySelector('.plus').disabled=previewing||!hasSpace;
+    el.querySelector('.remove').disabled=previewing||!n;
   });
   const noMatches=$('no-matches');
   if(matches.length){noMatches.hidden=true;noMatches.textContent='';}
@@ -227,7 +248,7 @@ function refresh(){
   $('show-residents').setAttribute('aria-pressed',String(residentsOnly));
 }
 function change(type,adding,age=stage){
-  if(state.drift || !Object.hasOwn(animals,type))return;
+  if(previewing || state.drift || !Object.hasOwn(animals,type))return;
   updateClock();
   if(adding){
     const hasSpace=species[type]?state.fish.length<Reef.limit:state.inverts.length<Reef.invertLimit;
@@ -295,7 +316,7 @@ function exportTank(){
   notify('Reef exported.');
 }
 async function importTankFile(file){
-  if(!file || host)return;
+  if(previewing || !file || host)return;
   if(file.size>maxImportBytes){notify('That file is too large to be a Reefglass save.',4000);return;}
   let text;
   try{text=await file.text();}catch{notify('The selected file could not be read.',4000);return;}
@@ -306,7 +327,7 @@ async function importTankFile(file){
   clockSample=performance.now();
   if(state.drift)library(false);
   showSound();showMode();
-  scene?.draw();scene?.loadResidents().then(scene.draw).catch(()=>notify('A reef portrait could not be opened.'));
+  loadSceneResidents()
   refresh();save();
   notify(result.skipped?'Reef imported ('+result.skipped+' skipped).':'Reef imported.');
 }
@@ -317,13 +338,14 @@ function closeLibrary(){library(false);$('picker').focus();}
 $('picker').onclick=()=>library($('library').hidden);$('close').onclick=closeLibrary;
 function showMode(){
   const drift=!!state.drift;
-  $('reef-mode').value=drift?'drift':'home';$('reef-title').textContent=drift?'Drifting Reef':'Coral Lagoon';
+  $('reef-mode').value=drift?'drift':'home';$('reef-mode').disabled=previewing;
+  $('import-tank').disabled=previewing;$('reef-title').textContent=drift?'Drifting Reef':'Coral Lagoon';
   $('picker').hidden=drift;post('drift',drift);refresh();
 }
 window.reefSetDrift=on=>{
-  if(!!state.drift===on)return;
+  if(previewing || !!state.drift===on)return;
   updateClock();Reef.setDrift(state,on);library(false);showMode();
-  scene?.draw();scene?.loadResidents().then(scene.draw).catch(()=>notify('A reef portrait could not be opened.'));
+  loadSceneResidents()
   save();
 };
 $('reef-mode').onchange=()=>window.reefSetDrift($('reef-mode').value==='drift');
@@ -342,7 +364,7 @@ $('full').onclick=fullscreen;document.addEventListener('fullscreenchange',()=>wi
 $('desktop').onclick=()=>post('desktop',true);
 function updateVisitors(){
   if(!scene || !Reef.tickDrift(state))return;
-  scene.loadResidents().catch(()=>notify('A visiting animal portrait could not be opened.'));
+  loadSceneResidents('A visiting animal portrait could not be opened.')
   refresh();save();
 }
 window.desktopChanged=on=>{
@@ -401,13 +423,13 @@ if(phone){
 }else document.addEventListener('visibilitychange',save);
 showMode();wake();
 createScene(waterStage,state).then(s=>{
-  scene=s;scene.loadResidents().catch(e=>notify(e.message));refresh();let previous=performance.now(),lastSave=previous,lastCollection=previous;
+  scene=s;loadSceneResidents();refresh();let previous=performance.now(),lastSave=previous,lastCollection=previous;
   function frame(now){
     requestAnimationFrame(frame);
     if(!sessionActive || now-previous<1000/30-1)return;
     updateClock();previous=now;
     updateVisitors();
-    scene.draw();
+    if(!sceneDrawPaused)scene.draw();
     if(!$('library').hidden && now-lastCollection>=1000){refresh();lastCollection=now;}
     if(now-lastSave>45000){save();lastSave=now;}
   }
