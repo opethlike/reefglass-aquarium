@@ -85,7 +85,7 @@ $('share-reef').onclick=async()=>{
   notify('Reef link is copied')
 }
 let scene, quiet=false, desktop=false, idleTimer,toastTimer,desktopTimer;
-let saveFailed=false;
+let saveFailed=false,audioDirty=false,audioSaveTimer;
 // WebKit can suspend animation behind the desktop or lock screen. Sampling
 // elapsed session time on draw, interaction and save keeps growth independent
 // of frame rate, with no wall-clock catch-up while the app was closed.
@@ -96,11 +96,21 @@ function updateClock(){
 }
 window.reefSnapshot=()=>{updateClock();return JSON.stringify(state);};
 function save(){
-  if(previewing) return
-  const json=window.reefSnapshot();
-  if(host){post('save',json);return;}
+  clearTimeout(audioSaveTimer);
+  if(previewing && !audioDirty)return;
+  if(host){post('save',window.reefSnapshot());audioDirty=false;return;}
   let failed=false;
-  try{localStorage.setItem('reefglass-display-v2',json);}catch{failed=true;}
+  try{
+    // A shared reef is only a preview. Merge audio into the latest local save
+    // so its residents, mode and elapsed time are never replaced by the preview.
+    let json;
+    if(previewing){
+      const local=Reef.restore(JSON.parse(localStorage.getItem('reefglass-display-v2')));
+      local.waterVolume=state.waterVolume;local.waterSound=state.waterSound;
+      json=JSON.stringify(local);
+    }else json=window.reefSnapshot();
+    localStorage.setItem('reefglass-display-v2',json);audioDirty=false;
+  }catch{failed=true;}
   if(failed!==saveFailed){
     saveFailed=failed;
     $('save-warning').textContent=failed?'The browser could not save your reef. Changes will last only for this session.':'';
@@ -123,18 +133,20 @@ function showSound(){
   post('waterSound',on);
 }
 window.reefSetWaterSound=async on=>{
-  state.waterSound=on;showSound();save();
+  state.waterSound=on;audioDirty=true;showSound();save();
   try{await water.set(on);}
   catch{if(on && state.waterSound){
-    state.waterSound=false;water.set(false).catch(()=>{});showSound();save();notify('Ocean waves could not start.');
+    state.waterSound=false;audioDirty=true;water.set(false).catch(()=>{});showSound();save();notify('Ocean waves could not start.');
   }}
 };
 $('water-sound').onclick=()=>window.reefSetWaterSound(!state.waterSound);
 $('water-volume').oninput=e=>{
   const level=Number(e.target.value)/100;
   state.waterVolume=Number.isFinite(level)?Math.max(0,Math.min(1,level)):1;
-  showSound();save();wake();
+  showSound();wake();audioDirty=true;
+  clearTimeout(audioSaveTimer);audioSaveTimer=setTimeout(save,250);
 };
+$('water-volume').onchange=()=>save();
 showSound();
 if(state.waterSound){
   // A browser preview may require a gesture to resume a saved preference.
