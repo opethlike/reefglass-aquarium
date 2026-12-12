@@ -34,13 +34,13 @@ if(sharedHash){
     if(!shared){
       previewing=false
       history.replaceState(null,'',location.pathname+location.search)
-      notify('That shared reel link could not be opened.',6000)
+      notify('That shared reef link could not be opened.',6000)
       return
     }
 
     const {desktop,waterSound,waterVolume,...rest}= shared
     Object.assign(state,rest)
-    $('shared-text').textContent='Viewing a shared reef('+state.fish.length+'fish.'+state.inverts.length+' inverts)'
+    $('shared-text').textContent='Viewing a shared reef ('+state.fish.length+' fish. '+state.inverts.length+(state.inverts.length===1?' invert)':' inverts)')
     $('shared-banner').hidden=false
     scene?.draw()
     refresh()
