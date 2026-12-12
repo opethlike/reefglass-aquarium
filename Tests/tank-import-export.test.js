@@ -35,6 +35,7 @@ function openBrowserApp(initialTank,overrides={}){
         hidden:false,
         files:[],
         setAttribute(){},addEventListener(){},replaceChildren(){},focus(){},
+        parentElement:{classList:{toggle(){}},addEventListener(){},contains(){return false}},
         click(){clicks.push(id);},
         set textContent(text){this.text=text;},
         get textContent(){return this.text;}
