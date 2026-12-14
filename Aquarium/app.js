@@ -148,11 +148,19 @@ $('growth-note').textContent='Young fish grow to adult size over '+Reef.growthSe
 const searchable=Object.fromEntries(Object.entries(animals).map(([id,a])=>[id,normalizeAnimalSearch(a.name+' '+a.latin)]));
 const pageSize=32;
 let matches=[],page=0,lastFilter,lastView;
+// Lists the species currently visiting a Drifting Reef, with leaving visitors marked.
+function updateVisitorList(){
+  const visitors=$('visitors');
+  const text=Reef.visitorSummary(state);
+  visitors.hidden=text===null;
+  if(text!==null && visitors.textContent!==text)visitors.textContent=text;
+}
 function refresh(){
   const reef=state.drift??state;
   $('population').textContent=state.drift && !reef.fish.length && !reef.inverts.length?'Awaiting the first visitor':
     reef.fish.length+' fish · '+reef.inverts.length+(reef.inverts.length===1?' invertebrate':' invertebrates');
   $('collection-total').textContent=$('population').textContent;
+  updateVisitorList();
   const query=normalizeAnimalSearch($('search-animals').value);
   const residentTypes=new Set([...reef.fish,...reef.inverts].map(animal=>animal.type).filter(Boolean));
   const residentKey=residentsOnly?[...residentTypes].sort().join(','):'';
