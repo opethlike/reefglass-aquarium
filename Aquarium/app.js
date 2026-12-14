@@ -66,6 +66,10 @@ $('shared-back').onclick=()=>{
 }
 $('share-reef').hidden=!!host
 $('share-reef').onclick=async()=>{
+  if(location.protocol==='file:'){
+    notify('Shares need a web address. Use Export JSON to keep this tank, or open the live demo to share.',4000)
+    return
+  }
   updateClock()
   let link
   try{
