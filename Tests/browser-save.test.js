@@ -10,9 +10,18 @@ const normalizeAnimalSearch=require('../Aquarium/search.js');
 const app=readFileSync(join(__dirname,'../Aquarium/app.js'),'utf8');
 const storageKey='reefglass-display-v2',fish='kole-tang';
 
+function fakeClassList(){
+  const names=new Set();
+  return {
+    contains:name=>names.has(name),
+    toggle(name,force){const on=force??!names.has(name);if(on)names.add(name);else names.delete(name);return on;}
+  };
+}
+
 function openPreview(localStorage,host){
   const elements=new Map(),events=new Map(),warnings=[];
   let search='no matching fixture',rating='',cards=[];
+  const soundControl={classList:fakeClassList(),contains:()=>false,addEventListener:(name,callback)=>events.set('sound-control:'+name,callback)};
   const audio={volume:1,playing:false,setVolume(level){this.volume=level;},async set(on){this.playing=on;}};
   const window={
     webkit:host&&{messageHandlers:{tank:host}},
@@ -28,13 +37,22 @@ function openPreview(localStorage,host){
           return fields.get(selector);
         }};
       }}}};
-      if(!elements.has(id))elements.set(id,{
-        get value(){return id==='search-animals'?search:id==='reef-rating'?rating:this.currentValue??'';},
-        set value(value){this.currentValue=value;},
-        setAttribute(){},addEventListener(){},replaceChildren(fragment){if(id==='cards')cards=fragment.children;},
-        set textContent(text){this.text=text;if(id==='save-warning')warnings.push(text);},
-        get textContent(){return this.text;}
-      });
+      if(!elements.has(id)){
+        const attributes=new Map();
+        elements.set(id,{
+          get value(){return id==='search-animals'?search:id==='reef-rating'?rating:this.currentValue??'';},
+          set value(value){this.currentValue=value;},
+          classList:fakeClassList(),
+          parentElement:id==='water-volume-toggle'?soundControl:undefined,
+          setAttribute(name,value){attributes.set(name,String(value));},
+          getAttribute:name=>attributes.get(name)??null,
+          focus(){},
+          addEventListener:(name,callback)=>events.set(id+':'+name,callback),
+          replaceChildren(fragment){if(id==='cards')cards=fragment.children;},
+          set textContent(text){this.text=text;if(id==='save-warning')warnings.push(text);},
+          get textContent(){return this.text;}
+        });
+      }
       return elements.get(id);
     },
     querySelectorAll:()=>[],
@@ -124,4 +142,50 @@ test('ocean controls save volume, preserve mute, and restore the slider on reope
   assert.equal(reopened.audio.volume,.25);
   assert.equal(reopened.document.getElementById('water-volume').value,25);
   assert.equal(reopened.document.getElementById('water-volume-value').textContent,'25%');
+});
+
+test('ocean volume button opens and closes the popover without changing waves',async()=>{
+  const values=new Map();
+  const storage={getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,value)};
+  const preview=openPreview(storage);
+  const {document,events,audio}=preview;
+  const button=document.getElementById('water-volume-toggle');
+  const control=button.parentElement;
+  const expanded=()=>button.getAttribute('aria-expanded');
+  await preview.window.reefSetWaterSound(true);
+
+  button.onclick();
+  assert.equal(control.classList.contains('open'),true);
+  assert.equal(expanded(),'true');
+  assert.equal(audio.playing,true,'opening the popover keeps waves on');
+  button.onclick();
+  assert.equal(control.classList.contains('open'),false);
+  assert.equal(expanded(),'false');
+  assert.equal(audio.playing,true,'closing the popover keeps waves on');
+
+  events.get('sound-control:mouseenter')();
+  assert.equal(expanded(),'true','hover reveals the popover and is reported');
+  events.get('sound-control:mouseleave')();
+  assert.equal(expanded(),'false');
+
+  events.get('water-volume:focus')();
+  assert.equal(expanded(),'true','keyboard focus on the slider is reported');
+  events.get('water-volume:blur')();
+  assert.equal(expanded(),'false');
+
+  button.onclick();
+  events.get('keydown')({key:'Escape',target:{tagName:'BODY'}});
+  assert.equal(control.classList.contains('open'),false,'Escape closes the popover');
+  assert.equal(expanded(),'false');
+
+  button.onclick();
+  events.get('pointerdown')({target:{}});
+  assert.equal(control.classList.contains('open'),false,'tapping outside closes the popover');
+  assert.equal(audio.playing,true);
+});
+
+test('ocean volume popover CSS is shown by the open class and not by focus on the toggle',()=>{
+  const css=readFileSync(join(__dirname,'../Aquarium/style.css'),'utf8');
+  assert.match(css,/\.sound-control\.open \.volume-popover\{/);
+  assert.doesNotMatch(css,/focus-within \.volume-popover/);
 });

@@ -15,7 +15,8 @@
       <button id="desktop" class="glass desktop-button" title="Place the aquarium behind your desktop icons"><i data-icon="desktop"></i><span>Desktop mode</span></button>
       <div class="sound-control">
         <button id="water-sound" class="glass square" aria-label="Ocean waves" aria-pressed="false" title="Turn on ocean waves"><i data-icon="muted"></i></button>
-        <div class="volume-popover glass">
+        <button id="water-volume-toggle" class="glass square" aria-label="Ocean volume" aria-expanded="false" aria-controls="volume-popover" title="Show ocean volume"><i data-icon="volume"></i></button>
+        <div id="volume-popover" class="volume-popover glass">
           <label for="water-volume">Ocean volume</label><output id="water-volume-value" for="water-volume">100%</output>
           <input id="water-volume" type="range" min="0" max="100" value="100" aria-valuetext="100%">
         </div>

@@ -35,7 +35,8 @@ CSS
 
 .sound-control{position:relative}
 .volume-popover{position:absolute;top:100%;right:0;z-index:20;width:190px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px;border-radius:12px;color:var(--cream);font-size:12px;visibility:hidden;opacity:0;pointer-events:none}
-.sound-control:hover .volume-popover,.sound-control:focus-within .volume-popover{visibility:visible;opacity:1;pointer-events:auto}
+.sound-control:hover .volume-popover,.sound-control.open .volume-popover{visibility:visible;opacity:1;pointer-events:auto}
+.sound-control:has(#water-volume:focus) .volume-popover{visibility:visible;opacity:1;pointer-events:auto}
 #water-volume-value{margin-left:auto;font-variant-numeric:tabular-nums}
 #water-volume{width:100%;accent-color:#f1ce97;cursor:pointer}
 #water-volume:focus-visible{outline:2px solid #f8d29f;outline-offset:3px}

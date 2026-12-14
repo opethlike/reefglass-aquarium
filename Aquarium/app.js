@@ -7,7 +7,8 @@ const icons={
   shrink:'M3 8h5V3m8 0v5h5M8 21v-5H3m18 0h-5v5',eye:'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zm10-3a3 3 0 1 0 .01 0',
   close:'M6 6l12 12M6 18L18 6',plus:'M12 5v14M5 12h14',
   speaker:'M3 9h4l5-4v14l-5-4H3zM15 8c3 2 3 6 0 8m3-11c5 4 5 10 0 14',
-  muted:'M3 9h4l5-4v14l-5-4H3zM16 9l5 6m0-6-5 6'
+  muted:'M3 9h4l5-4v14l-5-4H3zM16 9l5 6m0-6-5 6',
+  volume:'M4 7h10m4 0h2M4 17h2m4 0h10M14 4v6M8 14v6'
 };
 const svg=name=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[name]+'"/></svg>';
 document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=svg(el.dataset.icon));
@@ -130,6 +131,23 @@ window.reefSetWaterSound=async on=>{
   }}
 };
 $('water-sound').onclick=()=>window.reefSetWaterSound(!state.waterSound);
+// Touch screens have no hover, so this button opens the volume popover without touching waves.
+// The popover is visible when opened by this button, hovered, or when its slider has focus.
+const volumeButton=$('water-volume-toggle'),volumeControl=volumeButton.parentElement,volumeSlider=$('water-volume');
+let volumeOpen=false,volumeHovered=false,volumeFocused=false;
+function syncVolume(){
+  volumeControl.classList.toggle('open',volumeOpen);
+  volumeButton.setAttribute('aria-expanded',String(volumeOpen||volumeHovered||volumeFocused));
+  volumeButton.title=(volumeOpen?'Hide':'Show')+' ocean volume';
+}
+volumeButton.onclick=()=>{volumeOpen=!volumeOpen;syncVolume();};
+volumeControl.addEventListener('mouseenter',()=>{volumeHovered=true;syncVolume();});
+volumeControl.addEventListener('mouseleave',()=>{volumeHovered=false;syncVolume();});
+volumeSlider.addEventListener('focus',()=>{volumeFocused=true;syncVolume();});
+volumeSlider.addEventListener('blur',()=>{volumeFocused=false;syncVolume();});
+window.addEventListener('pointerdown',e=>{
+  if(volumeOpen&&!volumeControl.contains(e.target)){volumeOpen=false;syncVolume();}
+});
 $('water-volume').oninput=e=>{
   const level=Number(e.target.value)/100;
   state.waterVolume=Number.isFinite(level)?Math.max(0,Math.min(1,level)):1;
@@ -357,6 +375,7 @@ window.addEventListener('pointermove',()=>{if(!quiet&&!desktop)wake();},{passive
 window.addEventListener('keydown',e=>{
   if(e.altKey||e.ctrlKey||e.metaKey||e.repeat||desktop || (['INPUT','SELECT'].includes(e.target.tagName) && e.key!=='Escape'))return;
   if(!quiet)wake();
+  if(e.key==='Escape'&&volumeOpen){volumeOpen=false;syncVolume();volumeButton.focus({preventScroll:true});}
   if(e.key==='Escape'){if(quiet)setQuiet(false);else if(!$('library').hidden)closeLibrary();}
   if(e.key.toLowerCase()==='h')setQuiet(!quiet);
   if(e.key.toLowerCase()==='f')fullscreen();
