@@ -67,6 +67,10 @@ $('shared-back').onclick=()=>{
 $('share-reef').hidden=!!host
 $('share-reef').onclick=async()=>{
   updateClock()
+  if(location.protocol==='file:'){
+    notify('A local file has no shareable link. Use Export JSON to keep this reef, or the live demo to share it online.')
+    return
+  }
   let link
   try{
     link = location.origin + location.pathname+"#reef="+await packText(encodeReef(state))

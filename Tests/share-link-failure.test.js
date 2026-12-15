@@ -10,7 +10,7 @@ const normalizeAnimalSearch=require('../Aquarium/search.js');
 const app=readFileSync(join(__dirname,'../Aquarium/app.js'),'utf8');
 const animals={...species,...invertebrates};
 
-function openPreview(packText){
+function openPreview(packText,{protocol='https:',origin='https://example.test',pathname='/Aquarium/',hash=''}={}){
   const elements=new Map(),clipboardWrites=[],prompts=[];
   const document={
     body:{classList:{toggle(){},remove(){}}},
@@ -28,7 +28,7 @@ function openPreview(packText){
   vm.runInNewContext(app,{
     window:{addEventListener(){}},document,localStorage:{getItem:()=>null},
     Reef,species,animals,normalizeAnimalSearch,performance,
-    location:{origin:'https://example.test',pathname:'/Aquarium/',hash:''},
+    location:{protocol,origin,pathname,hash},
     waterPlayer:()=>({setVolume(){}}),createScene:()=>new Promise(()=>{}),
     setTimeout:()=>0,clearTimeout(){},requestAnimationFrame:callback=>callback(),
     packText,encodeReef,
@@ -59,5 +59,17 @@ test('Share my Reef copies the link and shows a confirmation',async()=>{
   assert.deepEqual(clipboardWrites,['https://example.test/Aquarium/#reef=packed-reef']);
   assert.equal(toast.textContent,'Reef link is copied');
   assert.equal(toast.hidden,false);
+  assert.deepEqual(prompts,[]);
+});
+
+test('Share my Reef explains a local file instead of copying a link',async()=>{
+  const {share,toast,clipboardWrites,prompts}=openPreview(async()=>'packed-reef',{
+    protocol:'file:',origin:'null',pathname:'/home/user/reefglass/Aquarium/index.html'
+  });
+  await share.onclick();
+  assert.match(toast.textContent,/Export JSON/);
+  assert.match(toast.textContent,/live demo/);
+  assert.equal(toast.hidden,false);
+  assert.deepEqual(clipboardWrites,[]);
   assert.deepEqual(prompts,[]);
 });
