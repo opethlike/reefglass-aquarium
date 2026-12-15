@@ -68,7 +68,7 @@ $('share-reef').hidden=!!host
 $('share-reef').onclick=async()=>{
   updateClock()
   if(location.protocol==='file:'){
-    notify('A local file has no shareable link. Use Export JSON to keep this reef, or the live demo to share it online.')
+    notify('A local file has no shareable link. Use Export JSON to keep this reef, or the live demo to share it online.',6000)
     return
   }
   let link
