@@ -6,6 +6,7 @@ const vm=require('node:vm');
 const {Reef,species,invertebrates}=require('../Aquarium/tank.js');
 const animals={...species,...invertebrates};
 const normalizeAnimalSearch=require('../Aquarium/search.js');
+const {filterByRating}=require('../Aquarium/search.js');
 
 const app=readFileSync(join(__dirname,'../Aquarium/app.js'),'utf8');
 
@@ -58,7 +59,7 @@ function openBrowserApp(initialTank,overrides={}){
     revokeObjectURL:url=>revoked.push(url)
   };
   vm.runInNewContext(app,{
-    window,document,localStorage:storage,Reef,species,animals,normalizeAnimalSearch,performance,location:{hash:''},
+    window,document,localStorage:storage,Reef,species,animals,normalizeAnimalSearch,filterByRating,performance,location:{hash:''},
     Blob:FakeBlob,URL,requestAnimationFrame:()=>{},
     waterPlayer:()=>({set:async()=>{},setVolume(){}}),
     createScene:()=>Promise.resolve(fakeScene),

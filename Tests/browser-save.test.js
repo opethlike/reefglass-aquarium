@@ -6,6 +6,7 @@ const vm=require('node:vm');
 const {Reef,species,invertebrates}=require('../Aquarium/tank.js');
 const animals={...species,...invertebrates};
 const normalizeAnimalSearch=require('../Aquarium/search.js');
+const {filterByRating}=require('../Aquarium/search.js');
 
 const app=readFileSync(join(__dirname,'../Aquarium/app.js'),'utf8');
 const storageKey='reefglass-display-v2',fish='kole-tang';
@@ -42,7 +43,7 @@ function openPreview(localStorage,host){
     addEventListener:(name,callback)=>events.set(name,callback)
   };
   vm.runInNewContext(app,{
-    window,document,localStorage,Reef,species,animals,normalizeAnimalSearch,performance,location:{hash:''},
+    window,document,localStorage,Reef,species,animals,normalizeAnimalSearch,filterByRating,performance,location:{hash:''},
     waterPlayer:()=>audio,createScene:()=>new Promise(()=>{}),
     setTimeout:()=>0,clearTimeout(){},requestAnimationFrame:callback=>callback()
   });
@@ -50,15 +51,22 @@ function openPreview(localStorage,host){
     search=query;rating=filter;
     document.getElementById('reef-rating').onchange();
     return cards.map(card=>card.querySelector('.rating').textContent);
+  },searchTypes(query,filter=''){
+    search=query;rating=filter;
+    document.getElementById('reef-rating').onchange();
+    return cards.map(card=>card.dataset.type);
   }};
 }
 
 test('collection cards show the rating source and identify unrated species',()=>{
-  const {searchCards}=openPreview({getItem:()=>null});
+  const {searchCards,searchTypes}=openPreview({getItem:()=>null});
   assert.deepEqual(searchCards('flame angelfish'),['Reef with caution · LiveAquaria']);
   assert.ok(searchCards('blue tang','Yes').includes('Reef compatible · LiveAquaria'));
   assert.deepEqual(searchCards('green mandarin'),['Unrated']);
   assert.deepEqual(searchCards('green mandarin','Yes'),[]);
+  assert.deepEqual(searchTypes('green mandarin','Unrated'),['green-mandarin']);
+  assert.deepEqual(searchTypes('blue tang','Unrated'),[]);
+  assert.deepEqual(searchTypes('flame angelfish','Unrated'),[]);
   assert.deepEqual(searchCards('flame angelfish','Yes'),[]);
 });
 
